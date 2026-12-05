@@ -1,14 +1,56 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>خلف الكواليس | استوديو الوايت بورد</title>
-<style>body{margin:0;font-family:"Segoe UI",Tahoma,sans-serif;background:#f6f4ef;color:#111114;display:grid;place-items:center;min-height:100vh;text-align:center;padding:20px}
-.c{max-width:520px}h1{font-size:30px;margin:0 0 6px}.r{color:#cd2026}.b{background:#fff;border:1px solid #d9d5cb;border-radius:14px;padding:14px;margin-top:18px;text-align:right;line-height:1.9}
-.s{display:inline-block;padding:2px 10px;border-radius:99px;border:1px solid;font-size:13px}.n{color:#cd2026;border-color:#cd2026}.o{color:#17803d;border-color:#17803d}</style></head>
-<body><div class="c"><h1>خلف <span class="r">الكواليس</span></h1><div dir="ltr">BEHIND THE SYSTEM</div>
-<p>استوديو فيديوهات الوايت بورد بالعربي. بيشتغل من المتصفح، من الموبايل أو الكمبيوتر.</p>
-<div class="b"><b>حالة البناء</b><br>
-<span class="s o">يعمل</span> الصفحة دي مفتوحة من GitHub Pages<br>
-<span class="s n">لسه</span> محرك الرسم داخل المتصفح (قيد البناء)<br>
-<span class="s n">لسه</span> الحفظ والمشاريع داخل المتصفح<br>
-<span class="s n">لسه</span> الصوت والتصدير داخل المتصفح<br>
-<small>الصفحة دي مؤقتة لإثبات أن الرابط شغال. ما فيهاش أي مفتاح أو سر.</small></div></div></body></html>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Noto+Naskh+Arabic:wght@700&display=swap" rel="stylesheet">
+<style>body{margin:0;font-family:"Noto Naskh Arabic",Tahoma,sans-serif;background:#f6f4ef;color:#111114;padding:14px;max-width:760px;margin-inline:auto}
+h1{font-family:Amiri,serif;font-size:30px;margin:4px 0}.r{color:#cd2026}canvas{width:100%;border:1px solid #d9d5cb;border-radius:10px;background:#fcfbf7}
+button{background:#cd2026;color:#fff;border:0;border-radius:8px;padding:10px 18px;font:inherit;cursor:pointer}button:disabled{opacity:.5}
+.b{background:#fff;border:1px solid #d9d5cb;border-radius:12px;padding:10px 14px;margin-top:12px;line-height:1.9;font-size:14px}.e{color:#cd2026}</style></head>
+<body><h1>خلف <span class="r">الكواليس</span> <small dir="ltr" style="font-size:14px">BEHIND THE SYSTEM</small></h1>
+<canvas id="c" width="1280" height="720"></canvas>
+<p><button id="go">ارسم وصدّر فيديو</button> <span id="st"></span></p><div id="err" class="e"></div>
+<video id="v" controls style="width:100%;display:none"></video><p id="dl"></p>
+<div class="b"><b>الحالة الحقيقية</b><br>✔ مشهد واحد بيترسم في المتصفح ويتصدّر فيديو من غير سيرفر<br>✔ الخط من Google Fonts، والصفحة بترفض الرسم لو الخط ما رسمش حرف<br>✘ مفيش صوت لسه ✘ مفيش حفظ مشاريع لسه ✘ مفيش كتابة سيناريو لسه<br>مفتاح Gemini (لما نوصله) هيتخزن في متصفحك بس.</div>
+<script>
+const W=1280,H=720,cv=document.getElementById('c'),g=cv.getContext('2d');
+const INK='#111114',RED='#cd2026',BG='#fcfbf7',TITLE='700 120px Amiri',CAP='700 44px "Noto Naskh Arabic"';
+function fail(m){document.getElementById('err').textContent=m;throw new Error(m)}
+// tofu guard: a character that renders identical to U+FFFF (the missing glyph) is refused
+function guard(font,text){const k=document.createElement('canvas');k.width=k.height=80;const x=k.getContext('2d');x.font=font;x.textBaseline='middle';
+ const sig=ch=>{x.clearRect(0,0,80,80);x.fillText(ch,10,40);return x.getImageData(0,0,80,80).data.join(',')};
+ const miss=sig('\uffff');for(const ch of new Set(text)){if(/\s/.test(ch)||/[\u200c-\u200f]/.test(ch))continue;if(sig(ch)===miss)fail('الخط مش بيرسم الحرف: U+'+ch.codePointAt(0).toString(16))}}
+async function loadAssets(){
+ await Promise.all([document.fonts.load(TITLE,'ما'),document.fonts.load(CAP,'ا')]);await document.fonts.ready;
+ if(!document.fonts.check(TITLE)||!document.fonts.check(CAP))fail('الخط ما اتحملش من Google Fonts (محتاج إنترنت)');
+ const t='ما هي المحاسبة؟',c='المحاسبة هي لغة الفلوس، بتحكي أنت صرفت كام وفضل كام';guard(TITLE,t);guard(CAP,c);
+ const r=await fetch('https://api.iconify.design/noto/balance-scale.svg');if(!r.ok)fail('الأيقونة ما اتحملتش');
+ const url=URL.createObjectURL(new Blob([await r.text()],{type:'image/svg+xml'}));const im=new Image();im.src=url;await im.decode();
+ return {t,c,im}}
+const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
+function pen(x,y){g.save();g.translate(x,y);g.rotate(-.7);g.fillStyle='#222';g.fillRect(0,-9,150,18);g.fillStyle=RED;g.fillRect(-26,-9,26,18);g.restore()}
+function frame(a,t){const T=t;g.fillStyle=BG;g.fillRect(0,0,W,H);g.direction='rtl';g.textAlign='center';g.textBaseline='alphabetic';
+ // title written right to left (wipe) 0.3-2.3s
+ const p1=ease((T-.3)/2);g.font=TITLE;g.fillStyle=INK;const tw=g.measureText(a.t).width,tx=W/2,ty=170;
+ g.save();g.beginPath();g.rect(tx+tw/2-tw*p1,0,tw*p1+2,260);g.clip();g.fillText(a.t,tx,ty);g.restore();
+ if(p1>0&&p1<1)pen(tx+tw/2-tw*p1,ty-40);
+ // underline 2.3-3.0
+ const p2=ease((T-2.3)/.7);if(p2>0){g.strokeStyle=RED;g.lineWidth=8;g.lineCap='round';g.beginPath();g.moveTo(tx+tw/2,212);g.lineTo(tx+tw/2-tw*p2,212+Math.sin(p2*9)*4);g.stroke();if(p2<1)pen(tx+tw/2-tw*p2,200)}
+ // icon revealed by a growing circle 3.0-5.5s, colour fades in
+ const p3=ease((T-3)/2.5);if(p3>0){g.save();g.beginPath();g.arc(W/2,440,230*p3,0,7);g.clip();g.globalAlpha=Math.min(1,.25+p3);g.drawImage(a.im,W/2-155,285,310,310);g.restore();
+  if(p3<1){const an=p3*14;pen(W/2+Math.cos(an)*230*p3,440+Math.sin(an)*170*p3)}}
+ // caption from 5.5s
+ if(T>5.5){const f=ease((T-5.5)/.5);g.globalAlpha=f;g.font=CAP;const w=g.measureText(a.c).width+60;g.fillStyle='#1c1c24';g.fillRect(W/2-w/2,626,w,70);g.fillStyle='#fff';g.fillText(a.c,W/2,676);g.globalAlpha=1}}
+const DUR=8;
+async function run(){const btn=document.getElementById('go'),st=document.getElementById('st');btn.disabled=true;document.getElementById('err').textContent='';
+ try{st.textContent='بيحمّل الخط والأيقونة…';const a=await loadAssets();
+  const types=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'];const mt=types.find(t=>MediaRecorder.isTypeSupported(t));if(!mt)fail('المتصفح ده ما بيدعمش التسجيل');
+  const rec=new MediaRecorder(cv.captureStream(25),{mimeType:mt,videoBitsPerSecond:4e6}),ch=[];rec.ondataavailable=e=>e.data.size&&ch.push(e.data);
+  const done=new Promise(r=>rec.onstop=r);frame(a,0);rec.start();const t0=performance.now();
+  await new Promise(res=>{(function loop(){const t=(performance.now()-t0)/1000;frame(a,t);st.textContent='بيرسم '+Math.min(100,Math.round(t/DUR*100))+'%';if(t<DUR)requestAnimationFrame(loop);else res()})()});
+  rec.stop();await done;const blob=new Blob(ch,{type:mt.split(';')[0]}),ext=mt.startsWith('video/mp4')?'mp4':'webm',url=URL.createObjectURL(blob);
+  window.__blob=blob;window.__ext=ext;window.__mt=mt;const v=document.getElementById('v');v.style.display='block';v.src=url;
+  document.getElementById('dl').innerHTML=`<a href="${url}" download="scene.${ext}">تحميل الفيديو (${ext}, ${(blob.size/1024).toFixed(0)} KB)</a>`;st.textContent='خلص ('+ext+')';window.__done=true}
+ catch(e){st.textContent='فشل'}btn.disabled=false}
+document.getElementById('go').onclick=run;
+</script></body></html>
